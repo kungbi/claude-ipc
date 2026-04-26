@@ -1,0 +1,20 @@
+{
+  "name": "claude-ipc",
+  "version": "1.0.0",
+  "description": "Session-to-session IPC for Claude Code — send tasks between tmux sessions and get results back",
+  "author": {
+    "name": "kungbi"
+  },
+  "repository": "https://github.com/kungbi/claude-ipc",
+  "homepage": "https://github.com/kungbi/claude-ipc",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "plugin",
+    "tmux",
+    "ipc",
+    "session",
+    "multi-agent"
+  ],
+  "commands": "./commands/"
+}
