@@ -1,51 +1,85 @@
+English | [한국어](README.ko.md)
+
 # claude-ipc
 
-Claude Code session-to-session IPC plugin for [claude-tmux-session](https://github.com/kungbi/claude-tmux-session).
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-Plugin-blueviolet)](https://docs.anthropic.com/en/docs/claude-code)
+[![tmux](https://img.shields.io/badge/requires-claude--tmux--session-1BB91F)](https://github.com/kungbi/claude-tmux-session)
 
-Send tasks between Claude Code sessions running in different tmux windows and get results back — no OMC dependency, just files and tmux.
+**Session-to-session IPC for Claude Code. Delegate tasks between tmux windows.**
+
+_One Claude session sends the work. Another does it. Results come back automatically._
+
+[Quick Start](#quick-start) • [Commands](#commands) • [How It Works](#how-it-works) • [Requirements](#requirements)
 
 ---
 
-## How it works
+## Quick Start
+
+**Step 1: Install**
+
+```bash
+/plugin marketplace add https://github.com/kungbi/claude-ipc.git
+/plugin install claude-ipc
+```
+
+**Step 2: Send a task**
 
 ```
-Session A  →  /ipc-send  →  picks target session  →  writes task file  →  notifies B
-Session B  →  /ipc-work  →  processes task         →  writes result    →  notifies A
-Session A  →  /ipc-recv  →  reads result
+/claude-ipc:send
 ```
 
-Task files are stored in `~/.claude/ipc/` as JSON. Sessions are identified by their `claude_` tmux session names from `claude-tmux-session`.
+That's it. Pick a session, describe the task, and get the result back when it's ready.
 
-## Requirements
+---
 
-- [claude-tmux-session](https://github.com/kungbi/claude-tmux-session)
-- [Claude Code](https://claude.ai/code)
-- tmux
+## Why claude-ipc?
 
-## Installation
+- **Zero overhead** — File-based IPC, no external services or daemons
+- **tmux-native** — Built on top of [claude-tmux-session](https://github.com/kungbi/claude-tmux-session)
+- **No OMC dependency** — Pure files and tmux, works with any Claude Code setup
+- **Async results** — Send a task and keep working; results arrive when ready
+- **Simple JSON format** — Task files are human-readable and easy to debug
 
-```zsh
-git clone https://github.com/kungbi/claude-ipc.git ~/claude-ipc
-cd ~/claude-ipc
-chmod +x install.sh uninstall.sh
-./install.sh
-```
+---
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `/ipc-send` | Select a session and send a task to it |
-| `/ipc-work` | Process pending tasks sent to this session |
-| `/ipc-recv` | Receive and display results |
+| `/claude-ipc:send` | Select a session and send a task to it |
+| `/claude-ipc:work` | Process pending tasks sent to this session |
+| `/claude-ipc:recv` | Receive and display results from completed tasks |
 
-## Message format
+---
+
+## How It Works
+
+```
+Session A  →  /claude-ipc:send  →  picks target session  →  writes task file  →  notifies B
+Session B  →  /claude-ipc:work  →  processes task         →  writes result    →  notifies A
+Session A  →  /claude-ipc:recv  →  reads result
+```
+
+### File Layout
+
+```
+~/.claude/ipc/
+├── inbox/
+│   └── <target-session>/
+│       └── <timestamp>.json     # Pending tasks
+└── outbox/
+    └── <sender-session>/
+        └── <task-id>.json       # Completed results
+```
+
+### Message Format
 
 ```json
 {
   "id": "1745123456789-abc123",
-  "from": "claude_3f0fe706_...",
-  "to": "claude_7a3b8fbb_...",
+  "from": "claude_3f0fe706",
+  "to": "claude_7a3b8fbb",
   "task": "Summarize the logs in ~/app/logs/error.log",
   "status": "done",
   "created_at": "2026-04-26T01:00:00Z",
@@ -54,9 +88,39 @@ chmod +x install.sh uninstall.sh
 }
 ```
 
-## Uninstall
+### Status Values
 
-```zsh
-cd ~/claude-ipc
-./uninstall.sh
-```
+| Status | Description |
+|--------|-------------|
+| `pending` | Task received, not yet processed |
+| `done` | Task completed, result available |
+
+---
+
+## Requirements
+
+| Requirement | Description |
+|-------------|-------------|
+| [Claude Code](https://docs.anthropic.com/en/docs/claude-code) | CLI tool (active session required) |
+| [claude-tmux-session](https://github.com/kungbi/claude-tmux-session) | Provides `claude-tmux ls` and named tmux sessions |
+| tmux | Terminal multiplexer |
+
+> **Note:** Sessions are identified by their `claude_` tmux session names provided by [claude-tmux-session](https://github.com/kungbi/claude-tmux-session). Make sure both the sender and receiver sessions are running under that naming scheme.
+
+---
+
+## Contributing
+
+Issues and PRs welcome. Bug reports and feature suggestions go in [Issues](https://github.com/kungbi/claude-ipc/issues).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
+<div align="center">
+
+**Stop switching windows. Delegate and keep coding.**
+
+</div>

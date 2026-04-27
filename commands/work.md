@@ -47,7 +47,7 @@ Process all pending IPC tasks sent to this Claude Code session.
 8. Notify the sender:
    ```bash
    tmux send-keys -t <from-session> "" ""
-   tmux send-keys -t <from-session> "/ipc-recv" Enter
+   tmux send-keys -t <from-session> "/claude-ipc:recv" Enter
    ```
 
 9. Tell the user: "Task complete. Result sent back to <from-session>."

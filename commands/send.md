@@ -42,7 +42,7 @@ Send a task to another Claude Code session and wait for the result.
 6. Notify the target session via tmux:
    ```bash
    tmux send-keys -t <target-session> "" ""
-   tmux send-keys -t <target-session> "/ipc-work" Enter
+   tmux send-keys -t <target-session> "/claude-ipc:work" Enter
    ```
 
-7. Tell the user: "Task sent. Run /ipc-recv to check for the result when ready."
+7. Tell the user: "Task sent. Run /claude-ipc:recv to check for the result when ready."
