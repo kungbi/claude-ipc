@@ -6,7 +6,7 @@ English | [한국어](README.ko.md)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-Plugin-blueviolet)](https://docs.anthropic.com/en/docs/claude-code)
 [![tmux](https://img.shields.io/badge/requires-claude--tmux--session-1BB91F)](https://github.com/kungbi/claude-tmux-session)
 
-**Session-to-session IPC for Claude Code. Delegate tasks between tmux windows.**
+**Session-to-session IPC for Claude Code. Delegate tasks between tmux sessions.**
 
 _One Claude session sends the work. Another does it. Results come back automatically._
 
@@ -48,8 +48,9 @@ That's it. Pick a session, describe the task, and get the result back when it's 
 | Command | Description |
 |---------|-------------|
 | `/claude-ipc:send` | Select a session and send a task to it |
-| `/claude-ipc:work` | Process pending tasks sent to this session |
+| `/claude-ipc:work` | Process pending tasks sent to this session (asks for explicit approval before executing) |
 | `/claude-ipc:recv` | Receive and display results from completed tasks |
+| `/claude-ipc:clean` | Delete `sent/` and `outbox/` files older than 7 days |
 
 ---
 
@@ -67,17 +68,25 @@ Session A  →  /claude-ipc:recv  →  reads result
 ~/.claude/ipc/
 ├── inbox/
 │   └── <target-session>/
-│       └── <timestamp>.json     # Pending tasks
-└── outbox/
+│       ├── <task-id>.json       # Pending tasks
+│       ├── .rejected/           # Tasks the receiver explicitly denied
+│       └── .failed/             # Malformed / unparseable task files
+├── outbox/
+│   └── <sender-session>/
+│       ├── <task-id>.json       # Completed results (status: done | failed)
+│       └── .failed/             # Malformed / unparseable result files
+└── sent/
     └── <sender-session>/
-        └── <task-id>.json       # Completed results
+        └── <task-id>.json       # Sender-side log of dispatched tasks
 ```
 
 ### Message Format
 
+The `id` format is `<ms-epoch>-<8 hex chars>` and matches `^[0-9]+-[a-f0-9]{8}$`. The leading timestamp in the `id` corresponds to the same moment as `created_at`.
+
 ```json
 {
-  "id": "1745123456789-abc123",
+  "id": "1745625600000-a1b2c3d4",
   "from": "claude_3f0fe706",
   "to": "claude_7a3b8fbb",
   "task": "Summarize the logs in ~/app/logs/error.log",
@@ -88,12 +97,29 @@ Session A  →  /claude-ipc:recv  →  reads result
 }
 ```
 
+On failure, the result file is the same superset shape with `status: "failed"`, `result: null`, and an `error` field:
+
+```json
+{
+  "id": "1745625600000-a1b2c3d4",
+  "from": "claude_7a3b8fbb",
+  "to": "claude_3f0fe706",
+  "task": "Summarize the logs in ~/app/logs/error.log",
+  "created_at": "2026-04-26T01:00:00Z",
+  "status": "failed",
+  "result": null,
+  "error": "Log file not found",
+  "completed_at": "2026-04-26T01:00:12Z"
+}
+```
+
 ### Status Values
 
 | Status | Description |
 |--------|-------------|
 | `pending` | Task received, not yet processed |
 | `done` | Task completed, result available |
+| `failed` | Task could not be completed; see `error` field |
 
 ---
 
@@ -105,7 +131,9 @@ Session A  →  /claude-ipc:recv  →  reads result
 | [claude-tmux-session](https://github.com/kungbi/claude-tmux-session) | Provides `claude-tmux ls` and named tmux sessions |
 | tmux | Terminal multiplexer |
 
-> **Note:** Sessions are identified by their `claude_` tmux session names provided by [claude-tmux-session](https://github.com/kungbi/claude-tmux-session). Make sure both the sender and receiver sessions are running under that naming scheme.
+> **Note:** Sessions are identified by their `claude_` tmux session names provided by [claude-tmux-session](https://github.com/kungbi/claude-tmux-session). Make sure both the sender and receiver sessions are running under that naming scheme. Session names must match `^claude_[a-zA-Z0-9_-]+$` — commands will refuse to run against names that don't.
+
+> **Receiver permissions:** The receiver session executes the delegated task in its own Claude Code instance. It must already have pre-approved tool permissions (e.g. `Bash`, `Read`, `Write`, `Edit`) for the kinds of work being delegated, otherwise the receiver will pause to ask the human to approve each tool call. The receiver also explicitly asks for human approval before running any IPC task — auto-execution is intentionally not supported.
 
 ---
 
@@ -121,6 +149,6 @@ MIT — see [LICENSE](LICENSE).
 
 <div align="center">
 
-**Stop switching windows. Delegate and keep coding.**
+**Stop switching sessions. Delegate and keep coding.**
 
 </div>

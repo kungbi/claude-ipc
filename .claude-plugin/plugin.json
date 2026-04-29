@@ -15,6 +15,5 @@
     "ipc",
     "session",
     "multi-agent"
-  ],
-  "commands": "./commands/"
+  ]
 }

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "claude-ipc",
   "description": "Session-to-session IPC for Claude Code — send tasks between tmux sessions and get results back",
   "owner": {
@@ -8,7 +7,7 @@
   "plugins": [
     {
       "name": "claude-ipc",
-      "description": "Send tasks between Claude Code sessions running in different tmux windows. Built on top of claude-tmux-session. No OMC dependency — pure files and tmux.",
+      "description": "Send tasks between Claude Code sessions running in different tmux sessions. Built on top of claude-tmux-session. No OMC dependency — pure files and tmux.",
       "version": "1.0.0",
       "author": {
         "name": "kungbi"
